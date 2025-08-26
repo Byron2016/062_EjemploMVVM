@@ -1,0 +1,77 @@
+@startuml
+' Versión final ultra-compatible, eliminando componentes anidados.
+
+title Arquitectura MVVM - Flujo de Datos y Dependencias
+
+skinparam classAttributeIconSize 0
+
+' El paquete de la Vista se simplifica para evitar errores de renderizado.
+package "Vista (index.html)" as View {
+  ' El contenido detallado (DOM Elements) se omite para máxima compatibilidad.
+}
+
+class UserModel {
+  -users: Array
+  -observers: Array
+  #_notify(): void
+  +subscribe(observer: function): void
+  +getUsers(): Array
+  +addUser(user: string): void
+}
+
+class UserViewModel {
+  -model: UserModel
+  -userListForView: string
+  -observers: Array
+  #_notify(): void
+  #_updateUserList(users: Array): void
+  +subscribe(observer: function): void
+  +addUserCommand(user: string): void
+  +init(): void
+}
+
+package "Capa de Enlace" as Binder {
+  component "app.js" {
+  }
+}
+
+' --- Relaciones y Flujo ---
+
+UserViewModel -> UserModel : "contiene una referencia a"
+note right of UserViewModel
+  El ViewModel necesita al Modelo para
+  obtener y modificar los datos.
+end note
+
+Binder -> UserViewModel : "Crea y comanda"
+Binder -> UserModel : "Crea"
+note right of Binder
+  app.js instancia tanto el Modelo
+  como el ViewModel.
+end note
+
+' Flujo de actualización de la vista
+UserModel ..> UserViewModel : "1. Notifica cambios (Observer)"
+UserViewModel ..> Binder : "2. Notifica estado actualizado (Observer)"
+Binder ..> View : "3. Actualiza el DOM"
+
+' Flujo de acción del usuario
+View ..> Binder : "A. Evento de usuario (click)"
+Binder -> UserViewModel : "B. Invoca comando"
+UserViewModel -> UserModel : "C. Modifica el estado"
+
+note as N1
+  Flujo de Acción del Usuario (A, B, C):
+  A. El usuario interactúa con la Vista.
+  B. El Binder (app.js) captura el evento y llama al ViewModel.
+  C. El ViewModel delega la operación al Modelo.
+end note
+
+note as N2
+  Flujo de Actualización de la Vista (1, 2, 3):
+  1. El Modelo notifica al ViewModel de un cambio.
+  2. El ViewModel formatea los datos y notifica al Binder.
+  3. El Binder recibe los datos y actualiza la Vista (DOM).
+end note
+
+@enduml
